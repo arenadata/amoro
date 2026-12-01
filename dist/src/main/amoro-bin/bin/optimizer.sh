@@ -79,7 +79,8 @@ if [ "$JAVA_VERSION" -ge "9" ]; then
     --add-opens=java.base/sun.nio.ch=ALL-UNNAMED \
     --add-opens=java.base/sun.nio.cs=ALL-UNNAMED \
     --add-opens=java.base/sun.security.action=ALL-UNNAMED \
-    --add-opens=java.base/sun.util.calendar=ALL-UNNAMED"
+    --add-opens=java.base/sun.util.calendar=ALL-UNNAMED \
+    --add-exports=java.security.jgss/sun.security.krb5=ALL-UNNAMED"
 else
     MODULE_OPTS=""
 fi
