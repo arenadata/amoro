@@ -22,10 +22,13 @@ import org.apache.amoro.AmoroTable;
 import org.apache.amoro.TableFormat;
 import org.apache.amoro.TableSnapshot;
 import org.apache.amoro.table.TableIdentifier;
+import org.apache.amoro.utils.CatalogUtil;
 import org.apache.paimon.Snapshot;
 import org.apache.paimon.table.DataTable;
 import org.apache.paimon.table.Table;
 
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.Map;
 
 public class PaimonTable implements AmoroTable<Table> {
@@ -34,9 +37,20 @@ public class PaimonTable implements AmoroTable<Table> {
 
   private final Table table;
 
+  private final Map<String, String> catalogProperties;
+
   public PaimonTable(TableIdentifier tableIdentifier, Table table) {
+    this(tableIdentifier, table, Collections.emptyMap());
+  }
+
+  public PaimonTable(
+      TableIdentifier tableIdentifier, Table table, Map<String, String> catalogProperties) {
     this.tableIdentifier = tableIdentifier;
     this.table = table;
+    this.catalogProperties = new HashMap<>();
+    if (catalogProperties != null) {
+      this.catalogProperties.putAll(catalogProperties);
+    }
   }
 
   @Override
@@ -51,7 +65,7 @@ public class PaimonTable implements AmoroTable<Table> {
 
   @Override
   public Map<String, String> properties() {
-    return table.options();
+    return CatalogUtil.mergeCatalogPropertiesToTable(table.options(), catalogProperties);
   }
 
   @Override

@@ -38,8 +38,11 @@ import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import javax.security.auth.login.LoginException;
+
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.InetAddress;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -124,6 +127,9 @@ public class CatalogInitializer {
         LOG.info("Catalog {} already exists, skip creating it from config.", info.getName());
         continue;
       }
+      String keytabPath = authValue(info, CatalogMetaProperties.AUTH_CONFIGS_KEY_KEYTAB);
+      String principal = authValue(info, CatalogMetaProperties.AUTH_CONFIGS_KEY_PRINCIPAL);
+      String authType = authValue(info, AUTH_CONFIGS_KEY_TYPE);
       try {
         encodeConfigFiles(info);
         CatalogMeta catalogMeta = catalogController.buildCatalogMeta(info);
@@ -131,8 +137,54 @@ public class CatalogInitializer {
       } catch (AlreadyExistsException e) {
         LOG.info("Catalog {} was already created", info.getName());
       } catch (Throwable t) {
-        LOG.error("Failed to create catalog {}", info.getName(), t);
+        if (AUTH_CONFIGS_VALUE_TYPE_KERBEROS.equalsIgnoreCase(authType)
+            && isKeytabPrincipalMismatch(t)) {
+          LOG.error(keytabPrincipalMismatchMessage(info.getName(), keytabPath, principal), t);
+        } else {
+          LOG.error("Failed to create catalog {}", info.getName(), t);
+        }
       }
+    }
+  }
+
+  static String keytabPrincipalMismatchMessage(
+      String catalogName, String keytabPath, String principal) {
+    return String.format(
+        "Failed to create catalog %s on host %s. Keytab '%s' has no key for principal '%s'. "
+            + "Use a keytab that contains this principal on every AMS node. "
+            + "A host-specific service keytab differs per host and cannot be shared through "
+            + "catalogs.yaml.",
+        catalogName, localHostName(), keytabPath, principal);
+  }
+
+  private static String authValue(CatalogRegisterInfo info, String key) {
+    if (info.getAuthConfig() == null) {
+      return null;
+    }
+    return info.getAuthConfig().get(key);
+  }
+
+  private static boolean isKeytabPrincipalMismatch(Throwable error) {
+    for (Throwable current = error; current != null; current = current.getCause()) {
+      if (current instanceof LoginException) {
+        return true;
+      }
+      if ("KerberosAuthException".equals(current.getClass().getSimpleName())) {
+        return true;
+      }
+      String message = current.getMessage();
+      if (message != null && message.contains("Unable to obtain password from user")) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private static String localHostName() {
+    try {
+      return InetAddress.getLocalHost().getHostName();
+    } catch (Exception e) {
+      return "unknown";
     }
   }
 
