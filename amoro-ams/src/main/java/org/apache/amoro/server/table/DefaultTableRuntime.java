@@ -49,6 +49,7 @@ import org.apache.amoro.table.ChangeTable;
 import org.apache.amoro.table.MixedTable;
 import org.apache.amoro.table.StateKey;
 import org.apache.amoro.table.TableRuntimeStore;
+import org.apache.amoro.table.TableRuntimeStore.TableRuntimeOperation;
 import org.apache.amoro.table.UnkeyedTable;
 import org.apache.iceberg.Snapshot;
 import org.slf4j.Logger;
@@ -312,21 +313,27 @@ public class DefaultTableRuntime extends AbstractTableRuntime {
       this.optimizingMetrics.optimizerGroupChanged(getGroupName());
     }
 
-    store()
-        .begin()
-        .updateTableConfig(
-            config -> {
-              config.clear();
-              config.putAll(tableConfig);
-            })
-        .updateGroup(g -> newGroupName)
-        .updateState(
-            OPTIMIZING_STATE_KEY,
-            s -> {
-              refreshSnapshots(table, s);
-              return s;
-            })
-        .commit();
+    TableRuntimeOperation operation =
+        store()
+            .begin()
+            .updateTableConfig(
+                config -> {
+                  config.clear();
+                  config.putAll(tableConfig);
+                })
+            .updateGroup(g -> newGroupName);
+    // Snapshot markers exist only for Iceberg and Mixed tables. Paimon refresh must still
+    // commit the group and config; refreshSnapshots casts to MixedTable and would roll back.
+    if (table.originalTable() instanceof MixedTable) {
+      operation =
+          operation.updateState(
+              OPTIMIZING_STATE_KEY,
+              s -> {
+                refreshSnapshots(table, s);
+                return s;
+              });
+    }
+    operation.commit();
     return this;
   }
 

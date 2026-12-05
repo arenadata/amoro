@@ -156,6 +156,9 @@ public class TableRuntimeRefreshExecutor extends PeriodicTableScheduler {
       long lastOptimizedChangeSnapshotId = defaultTableRuntime.getLastOptimizedChangeSnapshotId();
       AmoroTable<?> table = loadTable(tableRuntime);
       defaultTableRuntime.refresh(table);
+      if (!(table.originalTable() instanceof MixedTable)) {
+        return;
+      }
       MixedTable mixedTable = (MixedTable) table.originalTable();
       boolean snapshotChanged =
           (mixedTable.isKeyedTable()
