@@ -138,8 +138,7 @@ public class PaimonTableDescriptor implements FormatTableDescriptor {
             .collect(Collectors.toList());
     serverTableMeta.setPartitionColumnList(partitionFields);
 
-    // properties
-    serverTableMeta.setProperties(table.options());
+    serverTableMeta.setProperties(Maps.newHashMap(amoroTable.properties()));
 
     Map<String, Object> baseMetric = new HashMap<>();
     // table summary

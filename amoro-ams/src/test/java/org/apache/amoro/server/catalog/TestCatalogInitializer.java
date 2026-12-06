@@ -27,6 +27,8 @@ import org.apache.amoro.api.CatalogMeta;
 import org.apache.amoro.catalog.CatalogTestHelpers;
 import org.apache.amoro.properties.CatalogMetaProperties;
 import org.apache.amoro.server.AMSManagerTestBase;
+import org.apache.hadoop.conf.Configuration;
+import org.apache.hadoop.security.UserGroupInformation;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
@@ -35,6 +37,7 @@ import org.junit.rules.TemporaryFolder;
 
 import java.io.File;
 import java.io.IOException;
+import java.net.InetAddress;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -400,6 +403,78 @@ public class TestCatalogInitializer extends AMSManagerTestBase {
     run(yaml);
 
     assertEquals(0, CATALOG_MANAGER.listCatalogMetas().size());
+  }
+
+  @Test
+  public void testKeytabPrincipalMismatchMessageNamesHostPathAndPrincipal() throws Exception {
+    String message =
+        CatalogInitializer.keytabPrincipalMismatchMessage(
+            "amoro_it_hms",
+            "/etc/security/keytabs/amoro.service.keytab",
+            "amoro/iba-astra-adh-1.ru-central1.internal@RU-CENTRAL1.INTERNAL");
+    assertTrue(message.contains("amoro_it_hms"));
+    assertTrue(message.contains(InetAddress.getLocalHost().getHostName()));
+    assertTrue(message.contains("/etc/security/keytabs/amoro.service.keytab"));
+    assertTrue(message.contains("amoro/iba-astra-adh-1.ru-central1.internal@RU-CENTRAL1.INTERNAL"));
+    assertTrue(message.contains("every AMS node"));
+  }
+
+  @Test
+  public void testKerberosKeytabWithoutMatchingPrincipalIsNotCreated() throws IOException {
+    String name = "init_keytab_principal_mismatch";
+    File keytab = temp.newFile("empty.keytab");
+    File krb5 = temp.newFile("krb5.conf");
+    File coreSite = temp.newFile("kerberos-core-site.xml");
+    Files.writeString(
+        krb5.toPath(),
+        """
+        [libdefaults]
+        default_realm = EXAMPLE.COM
+        """);
+    Files.writeString(
+        coreSite.toPath(),
+        """
+        <configuration>
+          <property>
+            <name>hadoop.security.authentication</name>
+            <value>kerberos</value>
+          </property>
+        </configuration>
+        """);
+    String yaml =
+        """
+        catalogs:
+          - name: %s
+            type: hadoop
+            optimizerGroup: local
+            tableFormatList:
+              - ICEBERG
+            storageConfig:
+              storage.type: Hadoop
+              hadoop.core.site: %s
+            authConfig:
+              auth.type: kerberos
+              auth.kerberos.principal: amoro/missing-host@EXAMPLE.COM
+              auth.kerberos.keytab: %s
+              auth.kerberos.krb5: %s
+            properties:
+              warehouse: %s
+            tableProperties: {}
+        """
+            .formatted(
+                name,
+                coreSite.getAbsolutePath(),
+                keytab.getAbsolutePath(),
+                krb5.getAbsolutePath(),
+                newWarehouse());
+    try {
+      run(yaml);
+      assertFalse(CATALOG_MANAGER.catalogExist(name));
+    } finally {
+      Configuration simple = new Configuration(false);
+      simple.set("hadoop.security.authentication", "simple");
+      UserGroupInformation.setConfiguration(simple);
+    }
   }
 
   @Test
