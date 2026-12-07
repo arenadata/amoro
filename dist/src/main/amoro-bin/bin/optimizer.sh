@@ -32,6 +32,10 @@ if [ -z "$(find $LIB_PATH/ -type f -name "*.jar" | paste -sd':' -)" ]; then
   exit 1
 fi
 
+if [ -n "${AMORO_ADDITION_CLASSPATH}" ]; then
+    export CLASSPATH=$AMORO_ADDITION_CLASSPATH:$CLASSPATH
+fi
+
 ARGS=${@:3}
 
 if [ -z "$OPTIMIZER_LOG_DIR_NAME" ]; then
