@@ -48,8 +48,15 @@ if [ ! -f $STDERR_LOG ];then
     touch $STDERR_LOG
 fi
 
-# get jdk major version（such as 8, 11, 17）
-JAVA_VERSION=$(java -version 2>&1 | head -1 | cut -d'"' -f2 | cut -d'.' -f1)
+# Major version of the JVM that will be launched (8, 11, 17, 21, ...).
+# Probe JAVA_RUN, not PATH java: a different JDK on PATH makes the checks
+# below skip --add-exports and the GC log flags. Java 8 prints 1.8.x;
+# Java 9+ prints a leading major version.
+JAVA_VERSION_STRING=$("$JAVA_RUN" -version 2>&1 | head -1 | cut -d'"' -f2)
+JAVA_VERSION=$(echo "$JAVA_VERSION_STRING" | cut -d'.' -f1)
+if [ "$JAVA_VERSION" = "1" ]; then
+  JAVA_VERSION=$(echo "$JAVA_VERSION_STRING" | cut -d'.' -f2)
+fi
 
 # base jvm parameter
 BASE_JVM_OPTS="-server -XX:+UseG1GC -Xmx$2m \
