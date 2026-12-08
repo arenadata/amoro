@@ -37,10 +37,12 @@ import java.util.Iterator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutionException;
+import java.util.function.LongFunction;
 
 /** Serves planned Paimon compact tasks to the existing optimizer poll loop. */
 public class PaimonCompactQueue implements PaimonCompactSubmitter {
@@ -49,6 +51,7 @@ public class PaimonCompactQueue implements PaimonCompactSubmitter {
   private static final int FINISHED_LIMIT = 10000;
 
   private final TaskStore taskStore;
+  private final LongFunction<String> currentGroup;
   private final Map<Long, Job> jobs = new ConcurrentHashMap<>();
   private final LinkedHashSet<Long> finished = new LinkedHashSet<>();
 
@@ -56,8 +59,17 @@ public class PaimonCompactQueue implements PaimonCompactSubmitter {
     this(new DatabaseTaskStore());
   }
 
+  public PaimonCompactQueue(LongFunction<String> currentGroup) {
+    this(new DatabaseTaskStore(), currentGroup);
+  }
+
   public PaimonCompactQueue(TaskStore taskStore) {
+    this(taskStore, tableId -> null);
+  }
+
+  PaimonCompactQueue(TaskStore taskStore, LongFunction<String> currentGroup) {
     this.taskStore = taskStore;
+    this.currentGroup = currentGroup;
   }
 
   @Override
@@ -98,7 +110,7 @@ public class PaimonCompactQueue implements PaimonCompactSubmitter {
   public OptimizingTask poll(
       String optimizerGroup, String optimizerToken, int threadId, int groupThreads) {
     for (Job job : jobs.values()) {
-      if (!job.group.equals(optimizerGroup)) {
+      if (!Objects.equals(groupOf(job), optimizerGroup)) {
         continue;
       }
       OptimizingTask task = job.poll(optimizerToken, threadId, groupThreads, taskStore);
@@ -147,6 +159,11 @@ public class PaimonCompactQueue implements PaimonCompactSubmitter {
         iterator.remove();
       }
     }
+  }
+
+  private String groupOf(Job job) {
+    String group = currentGroup.apply(job.tableId);
+    return group == null ? job.group : group;
   }
 
   private boolean finished(long processId) {

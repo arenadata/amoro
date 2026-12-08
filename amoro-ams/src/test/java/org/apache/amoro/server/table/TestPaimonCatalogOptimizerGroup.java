@@ -30,6 +30,7 @@ import org.apache.amoro.formats.paimon.maintenance.PaimonProcessFactory;
 import org.apache.amoro.properties.CatalogMetaProperties;
 import org.apache.amoro.server.catalog.CatalogManager;
 import org.apache.amoro.server.catalog.ExternalCatalog;
+import org.apache.amoro.server.scheduler.inline.TableRuntimeRefreshExecutor;
 import org.apache.amoro.table.TableIdentifier;
 import org.apache.amoro.table.TableProperties;
 import org.apache.hadoop.conf.Configuration;
@@ -66,6 +67,8 @@ public class TestPaimonCatalogOptimizerGroup extends AMSTableTestBase {
   public void testGroupFromCatalogOnRegisterAndRefresh() throws Exception {
     createDatabase();
     QuietTableService service = newQuietTableService();
+    TableRuntimeRefreshExecutor refresher =
+        new TableRuntimeRefreshExecutor(service, 1, 60_000L, 100);
     try (Catalog paimon = openPaimonCatalog()) {
       paimon.createTable(paimonIdentifier(), appendOnlySchema(), false);
       service.initialize();
@@ -82,20 +85,23 @@ public class TestPaimonCatalogOptimizerGroup extends AMSTableTestBase {
           paimonIdentifier(),
           SchemaChange.setOption(TableProperties.SELF_OPTIMIZING_GROUP, TABLE_GROUP),
           false);
-      runtime.refresh(loadedTable());
+      refresher.execute(runtime);
       Assert.assertEquals(TABLE_GROUP, runtime.getGroupName());
+      Assert.assertEquals(
+          TABLE_GROUP, runtime.getTableConfiguration().getOptimizingConfig().getOptimizerGroup());
 
       paimon.alterTable(
           paimonIdentifier(),
           SchemaChange.removeOption(TableProperties.SELF_OPTIMIZING_GROUP),
           false);
       catalogManager().updateCatalog(catalogMetaWithGroup(UPDATED_CATALOG_GROUP));
-      runtime.refresh(loadedTable());
+      refresher.execute(runtime);
       Assert.assertEquals(UPDATED_CATALOG_GROUP, runtime.getGroupName());
       Assert.assertEquals(
           UPDATED_CATALOG_GROUP,
           loadedTable().properties().get(TableProperties.SELF_OPTIMIZING_GROUP));
     } finally {
+      refresher.dispose();
       service.dispose();
     }
   }
@@ -156,8 +162,6 @@ public class TestPaimonCatalogOptimizerGroup extends AMSTableTestBase {
   private static Map<String, String> catalogProperties(String group) {
     Map<String, String> properties = new HashMap<>();
     properties.put(groupPropertyKey(), group);
-    // Paimon caches tables for up to 30 minutes, which would hide a schema change from refresh.
-    properties.put("cache-enabled", "false");
     return properties;
   }
 

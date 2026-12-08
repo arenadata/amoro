@@ -849,6 +849,7 @@ public class TableController {
       throw new BadRequestException("Table runtime is not loaded on this AMS node");
     }
     DefaultTableRuntime tableRuntime = (DefaultTableRuntime) runtime;
+    tableRuntime.refresh(tableRuntime.loadTable());
     if (!tableRuntime.getTableConfiguration().getPaimonMaintenanceConfig().enabled(action)) {
       throw new BadRequestException(
           "Maintenance action is disabled for this table: " + action.getName());

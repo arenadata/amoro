@@ -112,7 +112,7 @@ public class DefaultOptimizingService extends StatedPersistentBase
   private final long taskExecuteTimeout;
   private final int maxPlanningParallelism;
   private final long pollingTimeout;
-  private final PaimonCompactQueue paimonCompactQueue = new PaimonCompactQueue();
+  private final PaimonCompactQueue paimonCompactQueue = new PaimonCompactQueue(this::currentGroup);
   private volatile ProcessService processService;
   private final boolean breakQuotaLimit;
   private final long refreshGroupInterval;
@@ -178,6 +178,11 @@ public class DefaultOptimizingService extends StatedPersistentBase
 
   public void setProcessService(ProcessService processService) {
     this.processService = processService;
+  }
+
+  private String currentGroup(long tableId) {
+    TableRuntime runtime = tableService.getRuntime(tableId);
+    return runtime == null ? null : runtime.getGroupName();
   }
 
   public RuntimeHandlerChain getTableRuntimeHandler() {

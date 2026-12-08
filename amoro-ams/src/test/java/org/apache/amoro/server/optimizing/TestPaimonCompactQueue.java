@@ -101,4 +101,41 @@ public class TestPaimonCompactQueue {
       executor.shutdownNow();
     }
   }
+
+  @Test
+  public void pollFollowsTheTableGroupAfterSubmit() throws Exception {
+    PaimonCompactQueue queue =
+        new PaimonCompactQueue(PaimonCompactQueue.TaskStore.NOOP, tableId -> "amoro_it_paimon");
+    byte[] input = new byte[] {4, 5};
+    PaimonCompactSubmission submission =
+        new PaimonCompactSubmission(
+            13L,
+            5L,
+            "default",
+            1.0D,
+            Collections.singletonList(new PaimonCompactTaskSpec(1, "bucket-0", input)));
+    ExecutorService executor = Executors.newSingleThreadExecutor();
+    try {
+      Future<List<byte[]>> awaiting = executor.submit(() -> queue.submitAndAwait(submission));
+      OptimizingTask task = null;
+      for (int i = 0; i < 50 && task == null; i++) {
+        Assertions.assertNull(queue.poll("default", "optimizer-token", 0, 2));
+        task = queue.poll("amoro_it_paimon", "optimizer-token", 0, 2);
+        if (task == null) {
+          Thread.sleep(20L);
+        }
+      }
+      Assertions.assertNotNull(task);
+      Assertions.assertArrayEquals(input, task.getTaskInput());
+      queue.ack(task.getTaskId(), "optimizer-token", 0);
+      OptimizingTaskResult result = new OptimizingTaskResult(task.getTaskId(), 0);
+      result.setTaskOutput(new byte[] {7});
+      Assertions.assertTrue(queue.complete(result));
+      List<byte[]> outputs = awaiting.get(5, TimeUnit.SECONDS);
+      Assertions.assertEquals(1, outputs.size());
+      Assertions.assertArrayEquals(new byte[] {7}, outputs.get(0));
+    } finally {
+      executor.shutdownNow();
+    }
+  }
 }

@@ -19,6 +19,7 @@
 package org.apache.amoro.server.scheduler.inline;
 
 import org.apache.amoro.AmoroTable;
+import org.apache.amoro.TableFormat;
 import org.apache.amoro.TableRuntime;
 import org.apache.amoro.config.OptimizingConfig;
 import org.apache.amoro.config.TableConfiguration;
@@ -47,6 +48,11 @@ public class TableRuntimeRefreshExecutor extends PeriodicTableScheduler {
     super(tableService, poolSize);
     this.interval = interval;
     this.maxPendingPartitions = maxPendingPartitions;
+  }
+
+  @Override
+  protected boolean formatSupported(TableFormat format) {
+    return format == TableFormat.ICEBERG || format == TableFormat.PAIMON;
   }
 
   @Override
