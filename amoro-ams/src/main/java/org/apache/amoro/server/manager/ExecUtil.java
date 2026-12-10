@@ -22,8 +22,8 @@ import org.apache.commons.io.IOUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.Charset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -66,12 +66,7 @@ public class ExecUtil {
 
     @Override
     public void run() {
-      try {
-        List<String> temp = IOUtils.readLines(is).stream().collect(Collectors.toList());
-        output.addAll(temp);
-      } catch (IOException e) {
-        throw new RuntimeException(e);
-      }
+      output.addAll(IOUtils.readLines(is, Charset.defaultCharset()));
     }
 
     public List<String> getOutput() {

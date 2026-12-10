@@ -23,7 +23,7 @@
     <parent>
         <groupId>org.apache.amoro</groupId>
         <artifactId>amoro-parent</artifactId>
-        <version>0.9.0.1-4.4.0-0</version>
+        <version>0.9.0.2-4.5.0-0</version>
         <relativePath>../pom.xml</relativePath>
     </parent>
 
@@ -40,7 +40,7 @@
         </dependency>
 
         <dependency>
-            <groupId>org.apache.amoro</groupId>
+            <groupId>io.arenadata.amoro</groupId>
             <artifactId>amoro-shade-thrift</artifactId>
         </dependency>
 
@@ -50,12 +50,12 @@
         </dependency>
 
         <dependency>
-            <groupId>org.apache.amoro</groupId>
+            <groupId>io.arenadata.amoro</groupId>
             <artifactId>amoro-shade-guava-32</artifactId>
         </dependency>
 
         <dependency>
-            <groupId>org.apache.amoro</groupId>
+            <groupId>io.arenadata.amoro</groupId>
             <artifactId>amoro-shade-jackson-2</artifactId>
         </dependency>
 
@@ -65,7 +65,7 @@
         </dependency>
 
         <dependency>
-            <groupId>org.apache.amoro</groupId>
+            <groupId>io.arenadata.amoro</groupId>
             <artifactId>amoro-shade-zookeeper-3</artifactId>
         </dependency>
 
@@ -235,7 +235,7 @@
                         <configuration>
                             <outputDirectory>src/main/gen-java</outputDirectory>
                             <thriftSourceRoot>src/main/thrift</thriftSourceRoot>
-                            <generator>java</generator>
+                            <generator>java:generated_annotations=undated</generator>
                         </configuration>
                         <executions>
                             <execution>
@@ -260,6 +260,9 @@
                                     <target>
                                         <!-- Rewrite Thrift classes to use shaded thrift package -->
                                         <replace dir="src/main/gen-java" includes="**/*.java" token="org.apache.thrift" value="org.apache.amoro.shade.thrift.org.apache.thrift"></replace>
+                                        <replaceregexp byline="true" match="[ \t]+$" replace="">
+                                            <fileset dir="src/main/gen-java" includes="**/*.java"></fileset>
+                                        </replaceregexp>
                                     </target>
                                 </configuration>
                             </execution>

@@ -22,7 +22,7 @@
     <parent>
         <groupId>org.apache.amoro</groupId>
         <artifactId>amoro-optimizer</artifactId>
-        <version>0.9.0.1-4.4.0-0</version>
+        <version>0.9.0.2-4.5.0-0</version>
         <relativePath>../pom.xml</relativePath>
     </parent>
 
@@ -31,14 +31,13 @@
     <url>https://amoro.apache.org</url>
 
     <properties>
-        <!-- Match the ADH Spark distribution; versions live in the parent POM. -->
-        <jackson-annotations.version>${spark.jackson-annotations.version}</jackson-annotations.version>
-        <jackson-core.version>${spark.jackson-core.version}</jackson-core.version>
-        <jackson-databind.version>${spark.jackson-databind.version}</jackson-databind.version>
-        <guava.version>${spark.guava.version}</guava.version>
-        <commons-codec.version>${spark.commons-codec.version}</commons-codec.version>
-        <commons-compress.version>${spark.commons-compress.version}</commons-compress.version>
-        <commons-pool2.version>${spark.commons-pool2.version}</commons-pool2.version>
+        <!-- Match the libraries shipped with ADH Spark 3.5. -->
+        <fasterxml.jackson.version>2.18.10</fasterxml.jackson.version>
+        <guava.version>33.5.0-jre</guava.version>
+        <netty.version>4.1.137.Final</netty.version>
+        <commons-codec.version>1.18.0</commons-codec.version>
+        <commons-compress.version>1.27.1</commons-compress.version>
+        <commons-pool2.version>2.11.1</commons-pool2.version>
     </properties>
 
     <dependencies>
@@ -193,12 +192,12 @@
                                 </excludes>
                             </artifactSet>
                             <!--
-                              amoro-shade-zookeeper bundles an older unrelocated commons-io.
+                              amoro-shade-zookeeper also bundles unrelocated commons-io classes.
                               Drop those classes so the managed commons-io is the one packed.
                             -->
                             <filters>
                                 <filter>
-                                    <artifact>org.apache.amoro:amoro-shade-zookeeper-3</artifact>
+                                    <artifact>io.arenadata.amoro:amoro-shade-zookeeper-3</artifact>
                                     <excludes>
                                         <exclude>org/apache/commons/io/**</exclude>
                                     </excludes>
