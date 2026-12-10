@@ -186,6 +186,19 @@ public class TestDefaultTableRuntimeStore extends AMSManagerTestBase {
     Assert.assertEquals(1, meta.getTableSummary().getHealthScore());
   }
 
+  @Test
+  public void testRepeatedStatusCodeKeepsUpdateTime() throws Exception {
+    TableRuntimeStore store =
+        new DefaultTableRuntimeStore(tableIdentifier, meta, requiredKeys, Collections.emptyList());
+    long unchanged = store.getStatusCodeUpdateTime();
+    Thread.sleep(20);
+    store.begin().updateStatusCode(code -> code).commit();
+    Assert.assertEquals(unchanged, store.getStatusCodeUpdateTime());
+
+    store.begin().updateStatusCode(code -> code + 1).commit();
+    Assert.assertTrue(store.getStatusCodeUpdateTime() > unchanged);
+  }
+
   class Persistence extends PersistentBase {
 
     public void persistTableRuntimeMeta(ServerTableIdentifier identifier, TableRuntimeMeta meta) {

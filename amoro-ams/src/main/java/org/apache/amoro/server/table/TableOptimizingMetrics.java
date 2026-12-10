@@ -36,6 +36,10 @@ import org.apache.amoro.shade.guava32.com.google.common.primitives.Longs;
 import org.apache.iceberg.Snapshot;
 import org.apache.iceberg.SnapshotSummary;
 
+import java.util.Objects;
+import java.util.function.LongSupplier;
+import java.util.function.Supplier;
+
 /** Table self optimizing metrics */
 public class TableOptimizingMetrics extends AbstractTableMetrics {
   /** Table is no need optimizing. */
@@ -204,17 +208,23 @@ public class TableOptimizingMetrics extends AbstractTableMetrics {
   private final Counter fullTotalCount = new Counter();
   private final Counter fullFailedCount = new Counter();
 
-  private OptimizingStatus optimizingStatus = OptimizingStatus.IDLE;
-  private long statusSetTimestamp = System.currentTimeMillis();
   private long lastMinorTime, lastMajorTime, lastFullTime;
   private long lastNonMaintainedTime = AmoroServiceConstants.INVALID_TIME;
   private long lastOptimizingTime = AmoroServiceConstants.INVALID_TIME;
 
   private String optimizerGroup;
+  private final Supplier<OptimizingStatus> optimizingStatusSupplier;
+  private final LongSupplier statusUpdateTimeSupplier;
 
-  public TableOptimizingMetrics(ServerTableIdentifier identifier, String optimizerGroup) {
+  public TableOptimizingMetrics(
+      ServerTableIdentifier identifier,
+      String optimizerGroup,
+      Supplier<OptimizingStatus> optimizingStatusSupplier,
+      LongSupplier statusUpdateTimeSupplier) {
     super(identifier);
     this.optimizerGroup = optimizerGroup;
+    this.optimizingStatusSupplier = optimizingStatusSupplier;
+    this.statusUpdateTimeSupplier = statusUpdateTimeSupplier;
   }
 
   @Override
@@ -301,25 +311,21 @@ public class TableOptimizingMetrics extends AbstractTableMetrics {
   }
 
   /**
-   * Handle table self optimizing status change event.
-   *
-   * @param optimizingStatus new optimizing status
-   * @param statusSetTimestamp timestamp of status changed.
-   */
-  public void statusChanged(OptimizingStatus optimizingStatus, long statusSetTimestamp) {
-    this.optimizingStatus = optimizingStatus;
-    this.statusSetTimestamp = statusSetTimestamp;
-  }
-
-  /**
-   * Handle table optimizer group change event.
+   * Re-register metrics under a new optimizer group. When metrics are not registered, only the
+   * group tag used by the next registration is updated. {@code register(null)} would throw.
    *
    * @param optimizerGroup new optimizer group name
    */
   public void optimizerGroupChanged(String optimizerGroup) {
+    if (Objects.equals(this.optimizerGroup, optimizerGroup)) {
+      return;
+    }
     MetricRegistry metricRegistry = globalRegistry;
-    unregister();
     this.optimizerGroup = optimizerGroup;
+    if (metricRegistry == null) {
+      return;
+    }
+    unregister();
     register(metricRegistry);
   }
 
@@ -409,7 +415,20 @@ public class TableOptimizingMetrics extends AbstractTableMetrics {
     }
   }
 
-  private String getOptimizingStatusDesc(OptimizingStatus status) {
+  /**
+   * Current status label, or null when the status is missing or cannot be read. Gauge reads must
+   * not throw: one failure fails the whole Prometheus scrape.
+   */
+  private String currentStatusDesc() {
+    OptimizingStatus status;
+    try {
+      status = optimizingStatusSupplier.get();
+    } catch (RuntimeException ignored) {
+      return null;
+    }
+    if (status == null) {
+      return null;
+    }
     switch (status) {
       case IDLE:
         return STATUS_IDLE;
@@ -424,7 +443,15 @@ public class TableOptimizingMetrics extends AbstractTableMetrics {
       case COMMITTING:
         return STATUS_COMMITTING;
       default:
-        return status.name();
+        return null;
+    }
+  }
+
+  private long currentStatusDuration() {
+    try {
+      return Math.max(0L, System.currentTimeMillis() - statusUpdateTimeSupplier.getAsLong());
+    } catch (RuntimeException ignored) {
+      return 0L;
     }
   }
 
@@ -437,15 +464,11 @@ public class TableOptimizingMetrics extends AbstractTableMetrics {
 
     @Override
     public Long getValue() {
-      String status = getOptimizingStatusDesc(optimizingStatus);
+      String status = currentStatusDesc();
       if (targetStatus.equals(status)) {
-        return statusDuration();
+        return currentStatusDuration();
       }
       return 0L;
-    }
-
-    private Long statusDuration() {
-      return System.currentTimeMillis() - statusSetTimestamp;
     }
   }
 
@@ -506,7 +529,7 @@ public class TableOptimizingMetrics extends AbstractTableMetrics {
 
     @Override
     public Long getValue() {
-      String status = getOptimizingStatusDesc(optimizingStatus);
+      String status = currentStatusDesc();
       if (targetStatus.equals(status)) {
         return 1L;
       }
