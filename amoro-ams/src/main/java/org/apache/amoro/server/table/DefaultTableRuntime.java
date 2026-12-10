@@ -102,7 +102,11 @@ public class DefaultTableRuntime extends AbstractTableRuntime {
   public DefaultTableRuntime(TableRuntimeStore store, Supplier<AmoroTable<?>> loader) {
     super(store);
     this.optimizingMetrics =
-        new TableOptimizingMetrics(store.getTableIdentifier(), store.getGroupName());
+        new TableOptimizingMetrics(
+            store.getTableIdentifier(),
+            store.getGroupName(),
+            this::getOptimizingStatus,
+            this::getStatusCodeUpdateTime);
     this.orphanFilesCleaningMetrics =
         new TableOrphanFilesCleaningMetrics(store.getTableIdentifier());
     this.tableSummaryMetrics = new TableSummaryMetrics(store.getTableIdentifier());
@@ -306,11 +310,9 @@ public class DefaultTableRuntime extends AbstractTableRuntime {
     TableConfiguration newConfiguration = TableConfigurations.parseTableConfig(tableConfig);
     String newGroupName = newConfiguration.getOptimizingConfig().getOptimizerGroup();
 
-    if (!Objects.equals(getGroupName(), newGroupName)) {
-      if (optimizingProcess != null) {
-        optimizingProcess.close(false);
-      }
-      this.optimizingMetrics.optimizerGroupChanged(getGroupName());
+    boolean groupChanged = !Objects.equals(getGroupName(), newGroupName);
+    if (groupChanged && optimizingProcess != null) {
+      optimizingProcess.close(false);
     }
 
     TableRuntimeOperation operation =
@@ -334,6 +336,9 @@ public class DefaultTableRuntime extends AbstractTableRuntime {
               });
     }
     operation.commit();
+    if (groupChanged) {
+      this.optimizingMetrics.optimizerGroupChanged(newGroupName);
+    }
     return this;
   }
 
