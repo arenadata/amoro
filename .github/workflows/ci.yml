@@ -114,7 +114,7 @@ jobs:
         ./mvnw ${{ env.MAVEN_ARGS }} test
         -pl ${{ matrix.modules }}
         -Dmaven.javadoc.skip=true
-        -Dsurefire.rerunFailingTestsCount=2
+        -Dsurefire.rerunFailingTestsCount=${{ matrix.name == 'AMS' && '0' || '2' }}
         -fae
     - name: Upload surefire reports
       if: failure()

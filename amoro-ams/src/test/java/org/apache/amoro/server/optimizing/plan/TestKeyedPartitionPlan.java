@@ -19,6 +19,7 @@
 package org.apache.amoro.server.optimizing.plan;
 
 import org.apache.amoro.BasicTableTestHelper;
+import org.apache.amoro.OptimizerProperties;
 import org.apache.amoro.TableFormat;
 import org.apache.amoro.TableTestHelper;
 import org.apache.amoro.catalog.BasicCatalogTestHelper;
@@ -32,6 +33,7 @@ import org.apache.amoro.optimizing.plan.MixedIcebergPartitionPlan;
 import org.apache.amoro.optimizing.scan.KeyedTableFileScanHelper;
 import org.apache.amoro.optimizing.scan.TableFileScanHelper;
 import org.apache.amoro.server.optimizing.OptimizingTestHelpers;
+import org.apache.amoro.server.utils.IcebergTableUtil;
 import org.apache.amoro.shade.guava32.com.google.common.collect.Lists;
 import org.apache.amoro.shade.guava32.com.google.common.collect.Maps;
 import org.apache.amoro.table.KeyedTable;
@@ -63,6 +65,27 @@ public class TestKeyedPartitionPlan extends MixedTablePlanTestBase {
       {new BasicCatalogTestHelper(TableFormat.ICEBERG), new BasicTableTestHelper(true, true)},
       {new BasicCatalogTestHelper(TableFormat.ICEBERG), new BasicTableTestHelper(true, false)}
     };
+  }
+
+  @Test
+  public void testOptimizerFactoriesRejectMixedIceberg() {
+    Assert.assertEquals(TableFormat.MIXED_ICEBERG, getMixedTable().format());
+    IllegalStateException evaluatorError =
+        Assert.assertThrows(
+            IllegalStateException.class,
+            () -> IcebergTableUtil.createOptimizingEvaluator(tableRuntime, getMixedTable(), 100));
+    Assert.assertTrue(evaluatorError.getMessage().contains(TableFormat.MIXED_ICEBERG.toString()));
+
+    IllegalStateException plannerError =
+        Assert.assertThrows(
+            IllegalStateException.class,
+            () ->
+                IcebergTableUtil.createOptimizingPlanner(
+                    tableRuntime,
+                    getMixedTable(),
+                    1,
+                    OptimizerProperties.MAX_INPUT_FILE_SIZE_PER_THREAD_DEFAULT));
+    Assert.assertTrue(plannerError.getMessage().contains(TableFormat.MIXED_ICEBERG.toString()));
   }
 
   @Test

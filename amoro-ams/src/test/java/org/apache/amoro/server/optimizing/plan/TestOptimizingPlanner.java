@@ -18,13 +18,10 @@
 
 package org.apache.amoro.server.optimizing.plan;
 
-import org.apache.amoro.BasicTableTestHelper;
 import org.apache.amoro.OptimizerProperties;
-import org.apache.amoro.TableFormat;
 import org.apache.amoro.TableTestHelper;
-import org.apache.amoro.catalog.BasicCatalogTestHelper;
 import org.apache.amoro.catalog.CatalogTestHelper;
-import org.apache.amoro.optimizing.MixedIcebergRewriteExecutorFactory;
+import org.apache.amoro.optimizing.IcebergRewriteExecutorFactory;
 import org.apache.amoro.optimizing.OptimizingType;
 import org.apache.amoro.optimizing.RewriteStageTask;
 import org.apache.amoro.optimizing.TaskProperties;
@@ -48,16 +45,6 @@ public class TestOptimizingPlanner extends TestOptimizingEvaluator {
   public TestOptimizingPlanner(
       CatalogTestHelper catalogTestHelper, TableTestHelper tableTestHelper) {
     super(catalogTestHelper, tableTestHelper);
-  }
-
-  @Parameterized.Parameters(name = "{0}, {1}")
-  public static Object[][] parameters() {
-    return new Object[][] {
-      {new BasicCatalogTestHelper(TableFormat.ICEBERG), new BasicTableTestHelper(true, true)},
-      {new BasicCatalogTestHelper(TableFormat.ICEBERG), new BasicTableTestHelper(true, false)},
-      {new BasicCatalogTestHelper(TableFormat.ICEBERG), new BasicTableTestHelper(false, true)},
-      {new BasicCatalogTestHelper(TableFormat.ICEBERG), new BasicTableTestHelper(false, false)}
-    };
   }
 
   @Test
@@ -106,8 +93,7 @@ public class TestOptimizingPlanner extends TestOptimizingEvaluator {
   protected Map<String, String> buildTaskProperties() {
     Map<String, String> properties = Maps.newHashMap();
     properties.put(
-        TaskProperties.TASK_EXECUTOR_FACTORY_IMPL,
-        MixedIcebergRewriteExecutorFactory.class.getName());
+        TaskProperties.TASK_EXECUTOR_FACTORY_IMPL, IcebergRewriteExecutorFactory.class.getName());
     return properties;
   }
 }

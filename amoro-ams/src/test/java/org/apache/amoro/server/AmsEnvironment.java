@@ -113,20 +113,24 @@ public class AmsEnvironment {
   public AmsEnvironment(String rootPath) throws Exception {
     this.rootPath = rootPath;
     LOG.info("Initializing test AMS environment with root path: {}", rootPath);
+    serviceContainer = createServiceContainer(rootPath);
+    TemporaryFolder hiveDir = new TemporaryFolder();
+    hiveDir.create();
+    testHMS = new HMSMockServer(hiveDir.newFile());
+  }
+
+  static AmoroServiceContainer createServiceContainer(String rootPath) throws Exception {
     String path =
-        Objects.requireNonNull(this.getClass().getClassLoader().getResource("")).getPath();
+        Objects.requireNonNull(AmsEnvironment.class.getClassLoader().getResource("")).getPath();
     FileUtils.writeStringToFile(
-        new File(rootPath + "/conf/config.yaml"), getAmsConfig(), Charset.defaultCharset());
+        new File(rootPath + "/conf/config.yaml"), getAmsConfig(rootPath), Charset.defaultCharset());
     FileUtils.writeStringToFile(
         new File(rootPath + "/conf/plugins/table-runtime-factories.yaml"),
         getTableRuntimeFactoriesConfig(),
         Charset.defaultCharset());
     System.setProperty(Environments.AMORO_HOME, rootPath);
     System.setProperty("derby.init.sql.dir", path + "../classes/sql/derby/");
-    serviceContainer = new AmoroServiceContainer();
-    TemporaryFolder hiveDir = new TemporaryFolder();
-    hiveDir.create();
-    testHMS = new HMSMockServer(hiveDir.newFile());
+    return new AmoroServiceContainer();
   }
 
   public void singleton() {
@@ -355,7 +359,7 @@ public class AmsEnvironment {
     this.optimizingServiceBindPort = random.nextInt(4000) + 14000;
   }
 
-  private String getAmsConfig() {
+  private static String getAmsConfig(String rootPath) {
     return "ams:\n"
         + "  admin-username: \"admin\"\n"
         + "  admin-passowrd: \"admin\"\n"
@@ -418,7 +422,7 @@ public class AmsEnvironment {
         + "    properties:\n";
   }
 
-  private String getTableRuntimeFactoriesConfig() {
+  private static String getTableRuntimeFactoriesConfig() {
     return "table-runtime-factories:\n"
         + "  - name: default\n"
         + "    enabled: true\n"

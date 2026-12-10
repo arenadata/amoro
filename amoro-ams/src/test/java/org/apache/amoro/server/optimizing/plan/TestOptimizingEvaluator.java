@@ -25,7 +25,6 @@ import org.apache.amoro.catalog.BasicCatalogTestHelper;
 import org.apache.amoro.catalog.CatalogTestHelper;
 import org.apache.amoro.optimizing.plan.AbstractOptimizingEvaluator;
 import org.apache.amoro.optimizing.plan.AbstractPartitionPlan;
-import org.apache.amoro.optimizing.scan.KeyedTableFileScanHelper;
 import org.apache.amoro.optimizing.scan.TableFileScanHelper;
 import org.apache.amoro.optimizing.scan.UnkeyedTableFileScanHelper;
 import org.apache.amoro.server.optimizing.OptimizingTestHelpers;
@@ -64,8 +63,6 @@ public class TestOptimizingEvaluator extends MixedTablePlanTestBase {
   @Parameterized.Parameters(name = "{0}, {1}")
   public static Object[][] parameters() {
     return new Object[][] {
-      {new BasicCatalogTestHelper(TableFormat.ICEBERG), new BasicTableTestHelper(true, true)},
-      {new BasicCatalogTestHelper(TableFormat.ICEBERG), new BasicTableTestHelper(true, false)},
       {new BasicCatalogTestHelper(TableFormat.ICEBERG), new BasicTableTestHelper(false, true)},
       {new BasicCatalogTestHelper(TableFormat.ICEBERG), new BasicTableTestHelper(false, false)}
     };
@@ -276,14 +273,8 @@ public class TestOptimizingEvaluator extends MixedTablePlanTestBase {
 
   @Override
   protected TableFileScanHelper getTableFileScanHelper() {
-    if (getMixedTable().isKeyedTable()) {
-      return new KeyedTableFileScanHelper(
-          getMixedTable().asKeyedTable(),
-          OptimizingTestHelpers.getCurrentKeyedTableSnapshot(getMixedTable().asKeyedTable()));
-    } else {
-      return new UnkeyedTableFileScanHelper(
-          getMixedTable().asUnkeyedTable(),
-          OptimizingTestHelpers.getCurrentTableSnapshot(getMixedTable()).snapshotId());
-    }
+    return new UnkeyedTableFileScanHelper(
+        getMixedTable().asUnkeyedTable(),
+        OptimizingTestHelpers.getCurrentTableSnapshot(getMixedTable()).snapshotId());
   }
 }
