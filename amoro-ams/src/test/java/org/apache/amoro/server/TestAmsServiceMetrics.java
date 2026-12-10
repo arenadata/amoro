@@ -33,22 +33,52 @@ import org.apache.amoro.metrics.MetricKey;
 import org.apache.amoro.metrics.MetricRegistry;
 import org.apache.amoro.server.manager.MetricManager;
 import org.junit.Assert;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
+import java.nio.file.Path;
 import java.util.Collections;
 import java.util.Map;
 
 public class TestAmsServiceMetrics {
-  private static final AmsEnvironment amsEnv = AmsEnvironment.getIntegrationInstances();
+  @TempDir static Path amsHome;
+  private static AmoroServiceContainer ams;
+  private static String previousHome;
+  private static String previousDerbySqlDir;
 
   @BeforeAll
   public static void before() throws Exception {
-    amsEnv.start();
+    previousHome = System.getProperty(Environments.AMORO_HOME);
+    previousDerbySqlDir = System.getProperty("derby.init.sql.dir");
+    ams = AmsEnvironment.createServiceContainer(amsHome.toString());
+    ams.getServiceConfig().setInteger(AmoroManagementConf.HTTP_SERVER_PORT, 0);
+    ams.startRestServices();
+  }
+
+  @AfterAll
+  public static void after() {
+    try {
+      if (ams != null) {
+        ams.dispose();
+      }
+    } finally {
+      restoreProperty(Environments.AMORO_HOME, previousHome);
+      restoreProperty("derby.init.sql.dir", previousDerbySqlDir);
+    }
+  }
+
+  private static void restoreProperty(String key, String previousValue) {
+    if (previousValue == null) {
+      System.clearProperty(key);
+    } else {
+      System.setProperty(key, previousValue);
+    }
   }
 
   @Test
-  public void testAmsServiceMetrics() throws Exception {
+  public void testAmsServiceMetrics() {
     MetricRegistry registry = MetricManager.getInstance().getGlobalRegistry();
     Gauge<Long> heapMx =
         (Gauge<Long>)
@@ -56,7 +86,6 @@ public class TestAmsServiceMetrics {
                 .getMetrics()
                 .get(new MetricKey(AMS_JVM_MEMORY_HEAP_MAX, Collections.emptyMap()));
     Assert.assertTrue(heapMx.getValue().longValue() > 0);
-    registry.unregister(new MetricKey(AMS_JVM_MEMORY_HEAP_MAX, Collections.emptyMap()));
 
     Gauge<Long> heapUsed =
         (Gauge<Long>)
@@ -64,7 +93,6 @@ public class TestAmsServiceMetrics {
                 .getMetrics()
                 .get(new MetricKey(AMS_JVM_MEMORY_HEAP_USED, Collections.emptyMap()));
     Assert.assertTrue(heapUsed.getValue().longValue() > 0);
-    registry.unregister(new MetricKey(AMS_JVM_MEMORY_HEAP_USED, Collections.emptyMap()));
 
     Gauge<Long> heapCommitted =
         (Gauge<Long>)
@@ -72,25 +100,21 @@ public class TestAmsServiceMetrics {
                 .getMetrics()
                 .get(new MetricKey(AMS_JVM_MEMORY_HEAP_COMMITTED, Collections.emptyMap()));
     Assert.assertTrue(heapCommitted.getValue().longValue() > 0);
-    registry.unregister(new MetricKey(AMS_JVM_MEMORY_HEAP_COMMITTED, Collections.emptyMap()));
 
     Gauge<Integer> threadsCount =
         (Gauge<Integer>)
             registry.getMetrics().get(new MetricKey(AMS_JVM_THREADS_COUNT, Collections.emptyMap()));
     Assert.assertTrue(threadsCount.getValue().intValue() > 0);
-    registry.unregister(new MetricKey(AMS_JVM_THREADS_COUNT, Collections.emptyMap()));
 
     Gauge<Double> cpuLoad =
         (Gauge<Double>)
             registry.getMetrics().get(new MetricKey(AMS_JVM_CPU_LOAD, Collections.emptyMap()));
     Assert.assertNotNull(cpuLoad);
-    registry.unregister(new MetricKey(AMS_JVM_CPU_LOAD, Collections.emptyMap()));
 
     Gauge<Long> cpuTime =
         (Gauge<Long>)
             registry.getMetrics().get(new MetricKey(AMS_JVM_CPU_TIME, Collections.emptyMap()));
     Assert.assertTrue(cpuTime.getValue().longValue() > 0);
-    registry.unregister(new MetricKey(AMS_JVM_CPU_TIME, Collections.emptyMap()));
 
     Map<MetricKey, Metric> metrics = registry.getMetrics();
     Assert.assertTrue(
@@ -103,7 +127,5 @@ public class TestAmsServiceMetrics {
         metrics.keySet().stream()
             .anyMatch(
                 key -> key.getDefine().getName().equals(AMS_JVM_GARBAGE_COLLECTOR_TIME.getName())));
-
-    amsEnv.stop();
   }
 }

@@ -22,7 +22,7 @@
     <parent>
         <groupId>org.apache.amoro</groupId>
         <artifactId>amoro-optimizer</artifactId>
-        <version>0.9.0.1-4.4.0-0</version>
+        <version>0.9.0.2-4.5.0-0</version>
         <relativePath>../pom.xml</relativePath>
     </parent>
 
@@ -31,17 +31,17 @@
     <url>https://amoro.apache.org</url>
 
     <properties>
-        <spark42.version>4.2.0.2-4.4.0-1</spark42.version>
+        <spark42.version>4.2.0.3-4.5.0-2</spark42.version>
         <maven.compiler.source>17</maven.compiler.source>
         <maven.compiler.target>17</maven.compiler.target>
-        <!-- Match the ADH Spark distribution; versions live in the parent POM. -->
-        <jackson-annotations.version>${spark.jackson-annotations.version}</jackson-annotations.version>
-        <jackson-core.version>${spark.jackson-core.version}</jackson-core.version>
-        <jackson-databind.version>${spark.jackson-databind.version}</jackson-databind.version>
-        <guava.version>${spark.guava.version}</guava.version>
-        <commons-codec.version>${spark.commons-codec.version}</commons-codec.version>
-        <commons-compress.version>${spark.commons-compress.version}</commons-compress.version>
-        <commons-pool2.version>${spark.commons-pool2.version}</commons-pool2.version>
+        <!-- Match the libraries shipped with ADH Spark 4.2. -->
+        <jackson-annotations.version>2.21</jackson-annotations.version>
+        <fasterxml.jackson.version>2.21.4</fasterxml.jackson.version>
+        <guava.version>33.6.0-jre</guava.version>
+        <netty.version>4.2.17.Final</netty.version>
+        <commons-codec.version>1.22.0</commons-codec.version>
+        <commons-compress.version>1.28.0</commons-compress.version>
+        <commons-pool2.version>2.13.1</commons-pool2.version>
     </properties>
 
     <dependencies>
@@ -152,20 +152,6 @@
         </dependency>
     </dependencies>
 
-    <repositories>
-        <repository>
-            <releases>
-                <enabled>true</enabled>
-            </releases>
-            <snapshots>
-                <enabled>false</enabled>
-            </snapshots>
-            <id>maven-arenadata-io</id>
-            <name>Arenadata Maven</name>
-            <url>https://maven.arenadata.io/arenadata</url>
-        </repository>
-    </repositories>
-
     <build>
         <plugins>
             <plugin>
@@ -203,7 +189,7 @@
                             </artifactSet>
                             <filters>
                                 <filter>
-                                    <artifact>org.apache.amoro:amoro-shade-zookeeper-3</artifact>
+                                    <artifact>io.arenadata.amoro:amoro-shade-zookeeper-3</artifact>
                                     <excludes>
                                         <exclude>org/apache/commons/io/**</exclude>
                                     </excludes>

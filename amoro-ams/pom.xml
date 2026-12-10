@@ -23,7 +23,7 @@
     <parent>
         <groupId>org.apache.amoro</groupId>
         <artifactId>amoro-parent</artifactId>
-        <version>0.9.0.1-4.4.0-0</version>
+        <version>0.9.0.2-4.5.0-0</version>
     </parent>
 
     <artifactId>amoro-ams</artifactId>
@@ -342,6 +342,13 @@
         <dependency>
             <groupId>software.amazon.awssdk</groupId>
             <artifactId>url-connection-client</artifactId>
+        </dependency>
+
+        <!-- Iceberg's S3FileIO loads the Apache 4 client when configuring S3. -->
+        <dependency>
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>apache-client</artifactId>
+            <scope>runtime</scope>
         </dependency>
 
         <dependency>

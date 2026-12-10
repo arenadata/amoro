@@ -84,7 +84,8 @@ public class TestDataExpire extends ExecutorTestBase {
   @Parameterized.Parameters(name = "{0}, {1}")
   public static Object[] parameters() {
     return new Object[][] {
-      // Mixed format partitioned by timestamp
+      // Native Iceberg (unkeyed) and mixed (keyed), with and without partitions.
+      // Timestamp without time zone
       {
         new BasicCatalogTestHelper(TableFormat.ICEBERG),
         new BasicTableTestHelper(true, true, getDefaultProp())
@@ -101,7 +102,7 @@ public class TestDataExpire extends ExecutorTestBase {
         new BasicCatalogTestHelper(TableFormat.ICEBERG),
         new BasicTableTestHelper(false, false, getDefaultProp())
       },
-      // Mixed format partitioned by timestampz
+      // Timestamp with time zone
       {
         new BasicCatalogTestHelper(TableFormat.ICEBERG),
         new BasicTableTestHelper(TABLE_SCHEMA1, PRIMARY_KEY_SPEC, SPEC, getDefaultProp())
@@ -124,7 +125,7 @@ public class TestDataExpire extends ExecutorTestBase {
             PartitionSpec.unpartitioned(),
             getDefaultProp())
       },
-      // Mixed format partitioned by date string
+      // Date stored as a string
       {
         new BasicCatalogTestHelper(TableFormat.ICEBERG),
         new BasicTableTestHelper(TABLE_SCHEMA2, PRIMARY_KEY_SPEC, SPEC2, getDefaultProp())
@@ -147,7 +148,7 @@ public class TestDataExpire extends ExecutorTestBase {
             PartitionSpec.unpartitioned(),
             getDefaultProp())
       },
-      // Mixed format partitioned by date type
+      // Date
       {
         new BasicCatalogTestHelper(TableFormat.ICEBERG),
         new BasicTableTestHelper(TABLE_SCHEMA3, PRIMARY_KEY_SPEC, SPEC3, getDefaultProp())
@@ -455,7 +456,7 @@ public class TestDataExpire extends ExecutorTestBase {
 
     DataExpirationConfig config = parseDataExpirationConfig(getMixedTable());
 
-    if (getTestFormat().equals(TableFormat.ICEBERG)) {
+    if (TableFormat.ICEBERG.equals(getMixedTable().format())) {
       Table table = getMixedTable().asUnkeyedTable();
       IcebergTableMaintainer icebergTableMaintainer =
           new IcebergTableMaintainer(
@@ -493,7 +494,7 @@ public class TestDataExpire extends ExecutorTestBase {
   }
 
   protected void getMaintainerAndExpire(DataExpirationConfig config, String datetime) {
-    if (getTestFormat().equals(TableFormat.ICEBERG)) {
+    if (TableFormat.ICEBERG.equals(getMixedTable().format())) {
       Table table = getMixedTable().asUnkeyedTable();
       IcebergTableMaintainer icebergTableMaintainer =
           new IcebergTableMaintainer(
@@ -542,8 +543,6 @@ public class TestDataExpire extends ExecutorTestBase {
 
   @Test
   public void testExpireByPartitionWhenMetricsModeIsNone() {
-    assumeTrue(getTestFormat().in(TableFormat.ICEBERG, TableFormat.ICEBERG));
-
     getMixedTable()
         .updateProperties()
         .set(
