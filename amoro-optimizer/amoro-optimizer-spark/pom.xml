@@ -22,7 +22,7 @@
     <parent>
         <groupId>org.apache.amoro</groupId>
         <artifactId>amoro-optimizer</artifactId>
-        <version>0.9.0.2-4.5.0-0</version>
+        <version>0.9.0.2-4.5.0-1</version>
         <relativePath>../pom.xml</relativePath>
     </parent>
 
@@ -197,7 +197,7 @@
                             -->
                             <filters>
                                 <filter>
-                                    <artifact>io.arenadata.amoro:amoro-shade-zookeeper-3</artifact>
+                                    <artifact>org.apache.amoro:amoro-shade-zookeeper-3</artifact>
                                     <excludes>
                                         <exclude>org/apache/commons/io/**</exclude>
                                     </excludes>

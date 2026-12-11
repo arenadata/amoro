@@ -24,6 +24,7 @@ on:
 permissions:
   contents: write
   packages: write
+  actions: read
 
 jobs:
   release:
@@ -35,28 +36,27 @@ jobs:
       with:
         fetch-depth: 0
 
-    - name: Verify tag is on release branch
+    - name: Verify release branch and CI
       run: |
-        BRANCHES=$(git branch -r --contains ${{ github.sha }} | grep 'origin/release/' || true)
-        if [ -z "$BRANCHES" ]; then
-          echo "Tag must be on a release/** branch. Found on:"
-          git branch -r --contains ${{ github.sha }}
-          exit 1
-        fi
-        echo "Tag is on: $BRANCHES"
-
-    - name: Verify CI passed
-      run: |
-        CONCLUSION=$(gh run list --commit ${{ github.sha }} --workflow CI --json conclusion -q '.[0].conclusion')
-        if [ -z "$CONCLUSION" ]; then
-          echo "No CI run found for this commit. Push to release/** branch first."
-          exit 1
-        fi
-        if [ "$CONCLUSION" != "success" ]; then
-          echo "CI has not passed for this commit (status: $CONCLUSION)"
-          exit 1
-        fi
-        echo "CI passed"
+        commit=$(git rev-parse HEAD)
+        for branch in $(git for-each-ref --format='%(refname:strip=3)' refs/remotes/origin); do
+          if [[ "$branch" != release/* && "$branch" != develop/4.5.0/0.9.0.2 ]]; then
+            continue
+          fi
+          if ! git merge-base --is-ancestor "$commit" "refs/remotes/origin/$branch"; then
+            continue
+          fi
+          conclusion=$(gh run list --repo "$GITHUB_REPOSITORY" --commit "$commit" \
+            --workflow ci.yml --event push --branch "$branch" \
+            --json status,conclusion --jq '.[0] | select(.status == "completed") | .conclusion')
+          if [[ "$conclusion" == success ]]; then
+            echo "CI passed for $commit on $branch"
+            exit 0
+          fi
+          echo "CI has not passed for $commit on $branch (result: ${conclusion:-pending or missing})"
+        done
+        echo "No successful push CI for this commit on an allowed release branch" >&2
+        exit 1
       env:
         GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -69,8 +69,18 @@ jobs:
         server-username: GITHUB_ACTOR
         server-password: GITHUB_TOKEN
 
+    - name: Verify release version
+      run: |
+        version=$(./mvnw -N -q -ntp help:evaluate -Dexpression=project.version -DforceStdout)
+        if [[ "$GITHUB_REF_NAME" != "v$version" ]]; then
+          echo "Tag $GITHUB_REF_NAME does not match Maven version $version" >&2
+          exit 1
+        fi
+
     - name: Build and Deploy to GitHub Packages
-      run: ./mvnw -B -V -ntp deploy -DskipTests
+      run: >-
+        ./mvnw -B -V -ntp deploy -DskipTests
+        -DaltDeploymentRepository=arenadata::https://maven.pkg.github.com/arenadata/amoro
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 

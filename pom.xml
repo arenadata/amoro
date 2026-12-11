@@ -28,7 +28,7 @@
 
     <groupId>org.apache.amoro</groupId>
     <artifactId>amoro-parent</artifactId>
-    <version>0.9.0.2-4.5.0-0</version>
+    <version>0.9.0.2-4.5.0-1</version>
     <packaging>pom</packaging>
 
     <name>Amoro Project Parent</name>
@@ -159,7 +159,7 @@
         <bitmap.version>1.0.1</bitmap.version>
         <prometheus.version>0.16.0</prometheus.version>
         <fabric8-kubernetes-client.version.version>7.4.0</fabric8-kubernetes-client.version.version>
-        <amoro-shade.version>0.8.1.2-4.5.0-0</amoro-shade.version>
+        <amoro-shade.version>0.8.1.2-4.5.0-1</amoro-shade.version>
         <amoro-shade-guava.version>33.7.2-jre</amoro-shade-guava.version>
         <amoro-shade-jackson.version>2.18.11</amoro-shade-jackson.version>
         <amoro-shade-zookeeper.version>3.9.5.3-4.5.0-3</amoro-shade-zookeeper.version>
@@ -225,13 +225,13 @@
             </dependency>
 
             <dependency>
-                <groupId>io.arenadata.amoro</groupId>
+                <groupId>org.apache.amoro</groupId>
                 <artifactId>amoro-shade-jackson-2</artifactId>
                 <version>${amoro-shade-jackson.version}-${amoro-shade.version}</version>
             </dependency>
 
             <dependency>
-                <groupId>io.arenadata.amoro</groupId>
+                <groupId>org.apache.amoro</groupId>
                 <artifactId>amoro-shade-guava-32</artifactId>
                 <version>${amoro-shade-guava.version}-${amoro-shade.version}</version>
             </dependency>
@@ -267,13 +267,13 @@
             </dependency>
 
             <dependency>
-                <groupId>io.arenadata.amoro</groupId>
+                <groupId>org.apache.amoro</groupId>
                 <artifactId>amoro-shade-zookeeper-3</artifactId>
                 <version>${amoro-shade-zookeeper.version}-${amoro-shade.version}</version>
             </dependency>
 
             <dependency>
-                <groupId>io.arenadata.amoro</groupId>
+                <groupId>org.apache.amoro</groupId>
                 <artifactId>amoro-shade-thrift</artifactId>
                 <version>${amoro-shade-thrift.version}-${amoro-shade.version}</version>
             </dependency>
