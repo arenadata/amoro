@@ -22,7 +22,7 @@
     <parent>
         <groupId>org.apache.amoro</groupId>
         <artifactId>amoro-parent</artifactId>
-        <version>0.9.0.2-4.5.0-0</version>
+        <version>0.9.0.2-4.5.0-1</version>
     </parent>
 
     <artifactId>amoro-format-iceberg</artifactId>
@@ -51,7 +51,7 @@
         </dependency>
 
         <dependency>
-            <groupId>io.arenadata.amoro</groupId>
+            <groupId>org.apache.amoro</groupId>
             <artifactId>amoro-shade-thrift</artifactId>
         </dependency>
 
@@ -66,12 +66,12 @@
         </dependency>
 
         <dependency>
-            <groupId>io.arenadata.amoro</groupId>
+            <groupId>org.apache.amoro</groupId>
             <artifactId>amoro-shade-guava-32</artifactId>
         </dependency>
 
         <dependency>
-            <groupId>io.arenadata.amoro</groupId>
+            <groupId>org.apache.amoro</groupId>
             <artifactId>amoro-shade-jackson-2</artifactId>
         </dependency>
 
@@ -81,7 +81,7 @@
         </dependency>
 
         <dependency>
-            <groupId>io.arenadata.amoro</groupId>
+            <groupId>org.apache.amoro</groupId>
             <artifactId>amoro-shade-zookeeper-3</artifactId>
         </dependency>
 
