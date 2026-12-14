@@ -59,7 +59,7 @@ public class TableControllerCommitTimeRangeTest {
 
   /**
    * Both startTime and endTime provided; range is [startTime, endTime] inclusive at second
-   * granularity, i.e. [startTime * 1000, endTime * 1000 + 999] in ms.
+   * granularity, i.e. [startTime * 1000, (endTime + 1) * 1000) in ms.
    */
   @Test
   public void testBuildCommitTimeRangeClosed() throws Exception {
