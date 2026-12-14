@@ -788,7 +788,7 @@ paths:
                     properties:
                       result:
                         type: boolean
-  /api/ams/v1/catalogs/{catalogName}/dbs/{db}/tables/{table}/partitions:
+  /api/ams/v1/tables/catalogs/{catalogName}/dbs/{db}/tables/{table}/partitions:
     get:
       tags:
         - Tables
@@ -858,7 +858,7 @@ paths:
                         $ref: '#/components/schemas/PageResult'
         '400':
           description: Invalid sortBy parameter
-  /api/ams/v1/catalogs/{catalogName}/dbs/{db}/tables/{table}/snapshots:
+  /api/ams/v1/tables/catalogs/{catalogName}/dbs/{db}/tables/{table}/snapshots:
     get:
       tags:
         - Tables
@@ -904,8 +904,12 @@ paths:
           in: query
           schema:
             type: string
-            default: ALL
-          description: Operation type filter (ALL, OPTIMIZING, NON_OPTIMIZING)
+            enum:
+              - all
+              - optimizing
+              - non-optimizing
+            default: all
+          description: Operation type filter (all, optimizing, non-optimizing)
         - name: startTime
           in: query
           schema:
