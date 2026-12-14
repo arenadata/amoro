@@ -939,7 +939,8 @@ public class TableController {
 
   /**
    * Builds a time range for filtering commits. Input times are in seconds (Unix timestamp); the
-   * returned range uses milliseconds.
+   * returned range uses milliseconds. Both bounds are inclusive at second granularity, so endTime
+   * covers the whole second up to {@code endTime * 1000 + 999} ms.
    *
    * @param startTime start of the range in seconds (nullable)
    * @param endTime end of the range in seconds (nullable)
@@ -953,11 +954,11 @@ public class TableController {
     }
 
     if (startTime != null && endTime != null) {
-      return Range.closed(toMillis(startTime, "startTime"), toMillis(endTime, "endTime"));
+      return Range.closed(toMillis(startTime, "startTime"), toEndOfSecondMillis(endTime));
     } else if (startTime != null) {
       return Range.atLeast(toMillis(startTime, "startTime"));
     } else if (endTime != null) {
-      return Range.atMost(toMillis(endTime, "endTime"));
+      return Range.atMost(toEndOfSecondMillis(endTime));
     } else {
       return Range.all();
     }
@@ -976,6 +977,22 @@ public class TableController {
       return Math.multiplyExact(seconds, 1000L);
     } catch (ArithmeticException e) {
       throw new BadRequestException(paramName + " is out of range", e);
+    }
+  }
+
+  /**
+   * Converts endTime in seconds to the last millisecond of that second, so commits made later
+   * within the same second are still included.
+   *
+   * @param endTime end of the range in seconds
+   * @return {@code endTime * 1000 + 999}
+   * @throws BadRequestException on overflow
+   */
+  private long toEndOfSecondMillis(long endTime) {
+    try {
+      return Math.addExact(toMillis(endTime, "endTime"), 999L);
+    } catch (ArithmeticException e) {
+      throw new BadRequestException("endTime is out of range", e);
     }
   }
 
