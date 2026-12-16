@@ -57,7 +57,10 @@ public class TableControllerCommitTimeRangeTest {
     }
   }
 
-  /** Both startTime and endTime provided; range is [startTime, endTime] inclusive (in ms). */
+  /**
+   * Both startTime and endTime provided; range is [startTime, endTime] inclusive at second
+   * granularity, i.e. [startTime * 1000, (endTime + 1) * 1000) in ms.
+   */
   @Test
   public void testBuildCommitTimeRangeClosed() throws Exception {
     Range<Long> range = invokeBuildCommitTimeRange(2L, 3L);
@@ -65,8 +68,9 @@ public class TableControllerCommitTimeRangeTest {
     Assert.assertTrue(range.contains(2000L));
     Assert.assertTrue(range.contains(2500L));
     Assert.assertTrue(range.contains(3000L));
+    Assert.assertTrue(range.contains(3999L));
     Assert.assertFalse(range.contains(1999L));
-    Assert.assertFalse(range.contains(3001L));
+    Assert.assertFalse(range.contains(4000L));
   }
 
   /** Only startTime provided; snapshots with commitTime >= startTime. */
@@ -79,14 +83,15 @@ public class TableControllerCommitTimeRangeTest {
     Assert.assertFalse(range.contains(1999L));
   }
 
-  /** Only endTime provided; snapshots with commitTime <= endTime. */
+  /** Only endTime provided; snapshots committed up to the end of the endTime second. */
   @Test
   public void testBuildCommitTimeRangeAtMost() throws Exception {
     Range<Long> range = invokeBuildCommitTimeRange(null, 3L);
 
     Assert.assertTrue(range.contains(3000L));
+    Assert.assertTrue(range.contains(3999L));
     Assert.assertTrue(range.contains(Long.MIN_VALUE));
-    Assert.assertFalse(range.contains(3001L));
+    Assert.assertFalse(range.contains(4000L));
   }
 
   /** Neither startTime nor endTime provided; no date filtering (Range.all()). */
@@ -110,14 +115,16 @@ public class TableControllerCommitTimeRangeTest {
     invokeBuildCommitTimeRange(Long.MAX_VALUE, null);
   }
 
-  /** Edge case: startTime == endTime; range is a single point in milliseconds. */
+  /** Edge case: startTime == endTime; range covers that whole second (ADH-10065). */
   @Test
-  public void testBuildCommitTimeRangeSinglePoint() throws Exception {
+  public void testBuildCommitTimeRangeSingleSecond() throws Exception {
     Range<Long> range = invokeBuildCommitTimeRange(2L, 2L);
 
     Assert.assertTrue(range.contains(2000L));
+    Assert.assertTrue(range.contains(2334L));
+    Assert.assertTrue(range.contains(2999L));
     Assert.assertFalse(range.contains(1999L));
-    Assert.assertFalse(range.contains(2001L));
+    Assert.assertFalse(range.contains(3000L));
   }
 
   /** endTime causes overflow when converting to milliseconds; expects BadRequestException. */

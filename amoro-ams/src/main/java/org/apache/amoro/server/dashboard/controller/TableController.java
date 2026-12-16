@@ -939,11 +939,13 @@ public class TableController {
 
   /**
    * Builds a time range for filtering commits. Input times are in seconds (Unix timestamp); the
-   * returned range uses milliseconds.
+   * returned range uses milliseconds. Both bounds are inclusive at second granularity: a commit
+   * matches endTime when it is earlier than the start of the next second, {@code (endTime + 1) *
+   * 1000} ms.
    *
    * @param startTime start of the range in seconds (nullable)
    * @param endTime end of the range in seconds (nullable)
-   * @return Range in milliseconds: closed [start, end] if both set, atLeast/atMost if one set, all
+   * @return Range in milliseconds: [start, end + 1s) if both set, atLeast/lessThan if one set, all
    *     if neither
    * @throws BadRequestException if both times are set and startTime &gt; endTime, or on overflow
    */
@@ -953,11 +955,11 @@ public class TableController {
     }
 
     if (startTime != null && endTime != null) {
-      return Range.closed(toMillis(startTime, "startTime"), toMillis(endTime, "endTime"));
+      return Range.closedOpen(toMillis(startTime, "startTime"), toNextSecondMillis(endTime));
     } else if (startTime != null) {
       return Range.atLeast(toMillis(startTime, "startTime"));
     } else if (endTime != null) {
-      return Range.atMost(toMillis(endTime, "endTime"));
+      return Range.lessThan(toNextSecondMillis(endTime));
     } else {
       return Range.all();
     }
@@ -976,6 +978,22 @@ public class TableController {
       return Math.multiplyExact(seconds, 1000L);
     } catch (ArithmeticException e) {
       throw new BadRequestException(paramName + " is out of range", e);
+    }
+  }
+
+  /**
+   * Converts endTime in seconds to the first millisecond of the next second, used as an exclusive
+   * upper bound so that every commit made within the endTime second is included.
+   *
+   * @param endTime end of the range in seconds
+   * @return {@code (endTime + 1) * 1000}
+   * @throws BadRequestException on overflow
+   */
+  private long toNextSecondMillis(long endTime) {
+    try {
+      return Math.multiplyExact(Math.addExact(endTime, 1L), 1000L);
+    } catch (ArithmeticException e) {
+      throw new BadRequestException("endTime is out of range", e);
     }
   }
 
