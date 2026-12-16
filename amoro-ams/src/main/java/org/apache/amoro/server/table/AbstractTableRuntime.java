@@ -121,6 +121,10 @@ public abstract class AbstractTableRuntime extends PersistentBase
     return store().getStatusCode();
   }
 
+  public long getStatusCodeUpdateTime() {
+    return store().getStatusCodeUpdateTime();
+  }
+
   @Override
   public void dispose() {
     store().dispose();

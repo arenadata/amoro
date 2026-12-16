@@ -34,6 +34,9 @@ public interface TableRuntimeStore {
 
   int getStatusCode();
 
+  /** Milliseconds since epoch when {@link #getStatusCode()} last changed. */
+  long getStatusCodeUpdateTime();
+
   <T> T getState(StateKey<T> key);
 
   void dispose();
