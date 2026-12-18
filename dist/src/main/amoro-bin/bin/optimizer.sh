@@ -56,7 +56,7 @@ fi
 # Probe JAVA_RUN, not PATH java: a different JDK on PATH makes the checks
 # below skip --add-exports and the GC log flags. Java 8 prints 1.8.x;
 # Java 9+ prints a leading major version.
-JAVA_VERSION_STRING=$("$JAVA_RUN" -version 2>&1 | head -1 | cut -d'"' -f2)
+JAVA_VERSION_STRING=$("$JAVA_RUN" -version 2>&1 | awk -F'"' '/^(openjdk|java) version "/ {print $2; exit}')
 JAVA_VERSION=$(echo "$JAVA_VERSION_STRING" | cut -d'.' -f1)
 if [ "$JAVA_VERSION" = "1" ]; then
   JAVA_VERSION=$(echo "$JAVA_VERSION_STRING" | cut -d'.' -f2)
