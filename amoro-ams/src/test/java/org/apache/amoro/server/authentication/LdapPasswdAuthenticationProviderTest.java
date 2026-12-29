@@ -18,6 +18,7 @@
 
 package org.apache.amoro.server.authentication;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -71,6 +72,14 @@ public class LdapPasswdAuthenticationProviderTest extends AbstractLdapTestUnit {
     PasswdAuthenticationProvider provider =
         HttpAuthenticationFactory.getPasswordAuthenticationProvider(
             conf.get(AmoroManagementConf.HTTP_SERVER_LOGIN_AUTH_PROVIDER), conf);
+
+    for (String password : new String[] {null, ""}) {
+      SignatureCheckException error =
+          assertThrows(
+              SignatureCheckException.class,
+              () -> provider.authenticate(new DefaultPasswordCredential("user1", password)));
+      assertEquals("LDAP password must not be empty", error.getMessage());
+    }
 
     // Test successful authentication with correct password
     PasswordCredential correctCredential = new DefaultPasswordCredential("user1", "12345");

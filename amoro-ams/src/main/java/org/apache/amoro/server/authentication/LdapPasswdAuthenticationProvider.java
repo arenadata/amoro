@@ -54,12 +54,17 @@ public class LdapPasswdAuthenticationProvider implements PasswdAuthenticationPro
 
   @Override
   public BasicPrincipal authenticate(PasswordCredential credential) throws SignatureCheckException {
+    String password = credential.password();
+    // Some LDAP servers accept an empty password as an unauthenticated bind.
+    if (password == null || password.isEmpty()) {
+      throw new SignatureCheckException("LDAP password must not be empty");
+    }
     String username = normalizeUsername(credential.username());
     Hashtable<String, Object> env = new Hashtable<String, Object>();
     env.put(Context.INITIAL_CONTEXT_FACTORY, "com.sun.jndi.ldap.LdapCtxFactory");
     env.put(Context.PROVIDER_URL, ldapUrl);
     env.put(Context.SECURITY_AUTHENTICATION, "simple");
-    env.put(Context.SECURITY_CREDENTIALS, credential.password());
+    env.put(Context.SECURITY_CREDENTIALS, password);
     env.put(Context.SECURITY_PRINCIPAL, formatter.format(new String[] {username}));
     env.put(Context.REFERRAL, "follow");
 
