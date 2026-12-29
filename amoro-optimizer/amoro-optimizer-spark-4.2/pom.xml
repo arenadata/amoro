@@ -22,7 +22,7 @@
     <parent>
         <groupId>org.apache.amoro</groupId>
         <artifactId>amoro-optimizer</artifactId>
-        <version>0.9.0.2-4.5.0-1</version>
+        <version>0.9.0.3-4.6.0-0-SNAPSHOT</version>
         <relativePath>../pom.xml</relativePath>
     </parent>
 
@@ -31,14 +31,14 @@
     <url>https://amoro.apache.org</url>
 
     <properties>
-        <spark42.version>4.2.0.3-4.5.0-2</spark42.version>
+        <spark42.version>4.2.0.4-4.6.0-0-SNAPSHOT</spark42.version>
         <maven.compiler.source>17</maven.compiler.source>
         <maven.compiler.target>17</maven.compiler.target>
         <!-- Match the libraries shipped with ADH Spark 4.2. -->
         <jackson-annotations.version>2.21</jackson-annotations.version>
-        <fasterxml.jackson.version>2.21.4</fasterxml.jackson.version>
-        <guava.version>33.6.0-jre</guava.version>
-        <netty.version>4.2.17.Final</netty.version>
+        <fasterxml.jackson.version>2.21.10</fasterxml.jackson.version>
+        <guava.version>33.7.2-jre</guava.version>
+        <netty.version>4.2.22.Final</netty.version>
         <commons-codec.version>1.22.0</commons-codec.version>
         <commons-compress.version>1.28.0</commons-compress.version>
         <commons-pool2.version>2.13.1</commons-pool2.version>
