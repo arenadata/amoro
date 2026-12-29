@@ -17,43 +17,61 @@
 # Pull Request Labeler Github Action Configuration: https://github.com/marketplace/actions/labeler
 
 "type:infra":
-  - ".gitattributes"
-  - ".github/**/*"
-  - ".gitignore"
-  - ".travis.yml"
-  - "DISCLAIMER"
-  - "LICENSE"
-  - "LICENSE-binary"
-  - "NOTICE"
-  - "NOTICE-binary"
-  - "codecov.yml"
-  - "dev/**/*"
-  - "tools/**/*"
+  - changed-files:
+      - any-glob-to-any-file:
+          - ".gitattributes"
+          - ".github/**/*"
+          - ".gitignore"
+          - ".travis.yml"
+          - "DISCLAIMER"
+          - "LICENSE"
+          - "LICENSE-binary"
+          - "NOTICE"
+          - "NOTICE-binary"
+          - "codecov.yml"
+          - "dev/**/*"
+          - "tools/**/*"
 
 "type:build":
-  - "**/*pom.xml"
-  - "dist/**/*"
-  - "docker/**/*"
-  - "charts/**/"
+  - changed-files:
+      - any-glob-to-any-file:
+          - "**/*pom.xml"
+          - "dist/**/*"
+          - "docker/**/*"
+          - "charts/**/"
 
 "type:docs":
-  - "*.md"
-  - "docs/**/*"
+  - changed-files:
+      - any-glob-to-any-file:
+          - "*.md"
+          - "docs/**/*"
 
 "type:site":
-  - "site/**/*"
+  - changed-files:
+      - any-glob-to-any-file:
+          - "site/**/*"
 
 "module:common":
-  - "amoro-common/**/*"
+  - changed-files:
+      - any-glob-to-any-file:
+          - "amoro-common/**/*"
 
 "module:ams-server":
-  - "amoro-ams/**/*"
+  - changed-files:
+      - any-glob-to-any-file:
+          - "amoro-ams/**/*"
 
 "module:ams-dashboard":
-  - "amoro-web/**/*"
+  - changed-files:
+      - any-glob-to-any-file:
+          - "amoro-web/**/*"
 
 "module:ams-optimizer":
-  - "amoro-optimizer/**/*"
+  - changed-files:
+      - any-glob-to-any-file:
+          - "amoro-optimizer/**/*"
 
 "module:mixed-spark":
-  - "amoro-format-mixed/amoro-mixed-spark/**/*"
+  - changed-files:
+      - any-glob-to-any-file:
+          - "amoro-format-mixed/amoro-mixed-spark/**/*"
