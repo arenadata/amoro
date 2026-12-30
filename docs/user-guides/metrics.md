@@ -45,13 +45,13 @@ Amoro has supported built-in metrics to measure status of table self-optimizing 
 | table_optimizing_status_executing_duration_mills     | Gauge   | catalog, database, table, group | Duration in milliseconds after table be in executing status                            |
 | table_optimizing_status_committing_duration_mills    | Gauge   | catalog, database, table, group | Duration in milliseconds after table be in committing status                           |
 | table_optimizing_process_total_count                 | Counter | catalog, database, table, group | Count of all optimizing process since ams started                                      |
-| table_optimizing_process_failed_count                | Counter | catalog, database, table, group | Count of failed optimizing process since ams started                                   |
+| table_optimizing_process_failed_count                | Counter | catalog, database, table, group | Count of persisted optimizing processes that ended without success since ams started   |
 | table_optimizing_minor_total_count                   | Counter | catalog, database, table, group | Count of minor optimizing process since ams started                                    |
-| table_optimizing_minor_failed_count                  | Counter | catalog, database, table, group | Count of failed minor optimizing process since ams started                             |
+| table_optimizing_minor_failed_count                  | Counter | catalog, database, table, group | Count of persisted minor optimizing processes that ended without success since ams started |
 | table_optimizing_major_total_count                   | Counter | catalog, database, table, group | Count of major optimizing process since ams started                                    |
-| table_optimizing_major_failed_count                  | Counter | catalog, database, table, group | Count of failed major optimizing process since ams started                             |
+| table_optimizing_major_failed_count                  | Counter | catalog, database, table, group | Count of persisted major optimizing processes that ended without success since ams started |
 | table_optimizing_full_total_count                    | Counter | catalog, database, table, group | Count of full optimizing process since ams started                                     |
-| table_optimizing_full_failed_count                   | Counter | catalog, database, table, group | Count of failed full optimizing process since ams started                              |
+| table_optimizing_full_failed_count                   | Counter | catalog, database, table, group | Count of persisted full optimizing processes that ended without success since ams started |
 | table_optimizing_status_in_idle                      | Gauge   | catalog, database, table, group | If currently table is in idle status                                                   |
 | table_optimizing_status_in_pending                   | Gauge   | catalog, database, table, group | If currently table is in pending status                                                |
 | table_optimizing_status_in_planning                  | Gauge   | catalog, database, table, group | If currently table is in planning status                                               |
@@ -69,7 +69,7 @@ Amoro has supported built-in metrics to measure status of table self-optimizing 
 |-----------------------------------------|--------|-------|--------------------------------------------------|
 | optimizer_group_pending_tasks           | Gauge  | group | Number of pending tasks in optimizer group       |
 | optimizer_group_executing_tasks         | Gauge  | group | Number of executing tasks in optimizer group     |
-| optimizer_group_planing_tables          | Gauge  | group | Number of planing tables in optimizer group      |
+| optimizer_group_planing_tables          | Gauge  | group | Instantaneous count of tables currently in planning status. Usually zero between scrapes |
 | optimizer_group_pending_tables          | Gauge  | group | Number of pending tables in optimizer group      |
 | optimizer_group_executing_tables        | Gauge  | group | Number of executing tables in optimizer group    |
 | optimizer_group_idle_tables             | Gauge  | group | Number of idle tables in optimizer group         |

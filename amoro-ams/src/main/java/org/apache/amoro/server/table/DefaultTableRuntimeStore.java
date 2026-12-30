@@ -103,6 +103,11 @@ public class DefaultTableRuntimeStore extends PersistentBase implements TableRun
   }
 
   @Override
+  public long getStatusCodeUpdateTime() {
+    return this.meta.getStatusCodeUpdateTime();
+  }
+
+  @Override
   public <T> T getState(StateKey<T> key) {
     Preconditions.checkNotNull(key, "TableRuntime state key cannot be null");
     Preconditions.checkNotNull(

@@ -18,9 +18,15 @@
 
 package org.apache.amoro.server.table;
 
+import static org.apache.amoro.server.table.TableOptimizingMetrics.TABLE_OPTIMIZING_STATUS_IN_IDLE;
+
+import org.apache.amoro.AmoroTable;
 import org.apache.amoro.ServerTableIdentifier;
 import org.apache.amoro.TableFormat;
 import org.apache.amoro.exception.BadRequestException;
+import org.apache.amoro.metrics.Gauge;
+import org.apache.amoro.metrics.MetricKey;
+import org.apache.amoro.metrics.MetricRegistry;
 import org.apache.amoro.optimizing.OptimizingType;
 import org.apache.amoro.optimizing.TableRuntimeOptimizingState;
 import org.apache.amoro.server.AMSManagerTestBase;
@@ -29,6 +35,7 @@ import org.apache.amoro.server.optimizing.OptimizingStatus;
 import org.apache.amoro.server.optimizing.SchedulingPolicy;
 import org.apache.amoro.server.persistence.PersistentBase;
 import org.apache.amoro.server.persistence.TableRuntimeMeta;
+import org.apache.amoro.shade.guava32.com.google.common.collect.ImmutableMap;
 import org.apache.amoro.table.StateKey;
 import org.apache.amoro.table.TableProperties;
 import org.junit.After;
@@ -38,7 +45,9 @@ import org.junit.Test;
 import org.mockito.Mockito;
 
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 
 public class TestManualOptimizingRequest extends AMSManagerTestBase {
 
@@ -161,6 +170,54 @@ public class TestManualOptimizingRequest extends AMSManagerTestBase {
     runtime.clearManualOptimizingRequest();
     runtime.store().begin().updateStatusCode(code -> OptimizingStatus.PENDING.getCode()).commit();
     Assert.assertNull(policy.scheduleTable(new HashSet<>()));
+  }
+
+  @Test
+  public void testRefreshRetagsOptimizingMetricsAfterCommit() {
+    MetricRegistry registry = new MetricRegistry();
+    runtime.registerMetric(registry);
+    String newGroup = "reports";
+    refreshWithGroup(newGroup);
+
+    Assert.assertEquals(newGroup, runtime.getGroupName());
+    Assert.assertNotNull(idleGauge(registry, newGroup));
+    Assert.assertNull(idleGauge(registry, "default"));
+  }
+
+  @Test
+  public void testRefreshUpdatesGroupTagWhenMetricsAreUnregistered() {
+    runtime.unregisterMetric();
+    String newGroup = "reports";
+    refreshWithGroup(newGroup);
+
+    MetricRegistry registry = new MetricRegistry();
+    runtime.registerMetric(registry);
+    Assert.assertEquals(newGroup, runtime.getGroupName());
+    Assert.assertNotNull(idleGauge(registry, newGroup));
+    Assert.assertNull(idleGauge(registry, "default"));
+  }
+
+  private void refreshWithGroup(String group) {
+    Map<String, String> properties = new HashMap<>();
+    properties.put(TableProperties.SELF_OPTIMIZING_GROUP, group);
+    AmoroTable<?> table = Mockito.mock(AmoroTable.class);
+    Mockito.when(table.properties()).thenReturn(properties);
+    Mockito.when(table.originalTable()).thenReturn(new Object());
+    runtime.refresh(table);
+  }
+
+  private static Gauge<?> idleGauge(MetricRegistry registry, String group) {
+    return (Gauge<?>)
+        registry
+            .getMetrics()
+            .get(
+                new MetricKey(
+                    TABLE_OPTIMIZING_STATUS_IN_IDLE,
+                    ImmutableMap.of(
+                        "catalog", "catalog",
+                        "database", "database",
+                        "table", "table",
+                        "group", group)));
   }
 
   @SuppressWarnings("unchecked")

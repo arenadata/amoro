@@ -23,6 +23,7 @@ import org.apache.amoro.table.TableSummary;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 
 /** The class for table used when transfer data from/to database. */
 public class TableRuntimeMeta {
@@ -83,6 +84,9 @@ public class TableRuntimeMeta {
   }
 
   public void setStatusCode(Integer statusCode) {
+    if (Objects.equals(this.statusCode, statusCode)) {
+      return;
+    }
     this.statusCode = statusCode;
     this.statusCodeUpdateTime = System.currentTimeMillis();
   }
